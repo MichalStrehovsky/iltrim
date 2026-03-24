@@ -32,14 +32,10 @@ namespace ILTrim.DependencyAnalysis
 
         public override IEnumerable<DependencyListEntry> GetStaticDependencies(NodeFactory factory)
         {
-            // We don't mark any members on interfaces - these nodes are only used as conditional dependencies
-            // of other nodes. Calling `object.GetType()` on something typed as an interface will return
-            // something that implements the interface, not the interface itself. We're not reflecting on the
-            // interface.
-            if (_type.IsInterface)
-                return Array.Empty<DependencyListEntry>();
-
-            return ILCompiler.Dataflow.ReflectionMethodBodyScanner.ProcessTypeGetTypeDataflow(factory, factory.FlowAnnotations, factory.Logger, _type);
+            // TODO: Dataflow analysis was removed during the port to main.
+            // The shared dataflow files have diverged too far from the original ILTrim integration.
+            // Re-integrating dataflow analysis is a future task.
+            return Array.Empty<DependencyListEntry>();
         }
 
         public override bool InterestingForDynamicDependencyAnalysis => false;

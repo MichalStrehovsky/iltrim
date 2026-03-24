@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Collections.Generic;
@@ -32,8 +32,17 @@ namespace ILTrim.DependencyAnalysis
                 factory);
         }
 
-        private class DescriptorReader : ILCompiler.ProcessLinkerXmlBase
+        /// <summary>
+        /// Simple standalone XML descriptor reader.
+        /// This was originally based on ProcessLinkerXmlBase but that class has diverged
+        /// too far on main to be source-included. This implements the minimal subset needed.
+        /// </summary>
+        private class DescriptorReader
         {
+            private readonly TypeSystemContext _context;
+            protected readonly XmlReader _reader;
+            private readonly ModuleDesc _owningModule;
+            private readonly IReadOnlyDictionary<string, bool> _featureSwitchValues;
             private readonly NodeFactory _factory;
             private DependencyList _dependencies = new DependencyList();
 
@@ -47,12 +56,71 @@ namespace ILTrim.DependencyAnalysis
 
             private DescriptorReader(TypeSystemContext context, XmlReader reader, ModuleDesc owningModule,
                 IReadOnlyDictionary<string, bool> featureSwitchValues, NodeFactory factory)
-                : base(context, reader, owningModule, featureSwitchValues)
             {
+                _context = context;
+                _reader = reader;
+                _owningModule = owningModule;
+                _featureSwitchValues = featureSwitchValues;
                 _factory = factory;
             }
 
-            protected override void ProcessType(ModuleDesc assembly)
+            private void ProcessXml()
+            {
+                if (_reader.IsStartElement() && _reader.Name == "linker")
+                {
+                    if (_reader.IsEmptyElement)
+                        return;
+
+                    _reader.Read();
+                    while (_reader.IsStartElement())
+                    {
+                        if (_reader.Name == "assembly")
+                        {
+                            if (ShouldProcessElement() && !_reader.IsEmptyElement)
+                            {
+                                _reader.Read();
+                                while (_reader.IsStartElement())
+                                {
+                                    if (_reader.Name == "type")
+                                        ProcessType(_owningModule);
+                                    else
+                                        _reader.Skip();
+                                }
+                                _reader.ReadEndElement();
+                            }
+                            else
+                            {
+                                _reader.Skip();
+                            }
+                        }
+                        else
+                        {
+                            _reader.Skip();
+                        }
+                    }
+                }
+            }
+
+            private bool ShouldProcessElement()
+            {
+                string feature = _reader.GetAttribute("feature");
+                if (string.IsNullOrEmpty(feature))
+                    return true;
+
+                string featureValue = _reader.GetAttribute("featurevalue");
+                if (string.IsNullOrEmpty(featureValue))
+                    return true;
+
+                if (_featureSwitchValues != null &&
+                    _featureSwitchValues.TryGetValue(feature, out bool switchValue))
+                {
+                    return bool.TryParse(featureValue, out bool value) && switchValue == value;
+                }
+
+                return true;
+            }
+
+            private void ProcessType(ModuleDesc assembly)
             {
                 if (ShouldProcessElement())
                 {
@@ -66,8 +134,14 @@ namespace ILTrim.DependencyAnalysis
 
                         foreach (var type in assembly.GetAllTypes())
                         {
-                            if (regex.IsMatch(type.GetFullName()))
-                                types.Add(type);
+                            if (type is MetadataType mdType)
+                            {
+                                string ns = mdType.GetNamespace();
+                                string n = mdType.GetName();
+                                string fullName = string.IsNullOrEmpty(ns) ? n : $"{ns}.{n}";
+                                if (regex.IsMatch(fullName))
+                                    types.Add(type);
+                            }
                         }
 
                         if (!_reader.IsEmptyElement)
@@ -109,9 +183,9 @@ namespace ILTrim.DependencyAnalysis
                     foreach (var type in types)
                     {
                         var ecmaType = (EcmaType)type;
-                        if (_factory.IsModuleTrimmed(ecmaType.EcmaModule))
+                        if (_factory.IsModuleTrimmed(ecmaType.Module))
                         {
-                            _dependencies.Add(_factory.TypeDefinition(ecmaType.EcmaModule, ecmaType.Handle),
+                            _dependencies.Add(_factory.TypeDefinition(ecmaType.Module, ecmaType.Handle),
                                 "Type rooted by descriptor");
                             _dependencies.Add(_factory.ConstructedType(ecmaType), "Type rooted by descriptor");
                         }
@@ -160,7 +234,23 @@ namespace ILTrim.DependencyAnalysis
                 }
             }
 
-            protected override void ProcessField(FieldDesc field)
+            private void ProcessField(TypeDesc type)
+            {
+                string name = _reader.GetAttribute("name");
+                if (!string.IsNullOrEmpty(name))
+                {
+                    foreach (FieldDesc field in type.GetFields())
+                    {
+                        if (System.Text.Encoding.UTF8.GetString(field.Name) == name)
+                        {
+                            ProcessField(field);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            private void ProcessField(FieldDesc field)
             {
                 var ecmaField = (EcmaField)field;
                 if (_factory.IsModuleTrimmed(ecmaField.Module))
@@ -168,7 +258,23 @@ namespace ILTrim.DependencyAnalysis
                         "Field rooted by descriptor");
             }
 
-            protected override void ProcessMethod(MethodDesc method)
+            private void ProcessMethod(TypeDesc type)
+            {
+                string name = _reader.GetAttribute("name");
+                if (!string.IsNullOrEmpty(name))
+                {
+                    foreach (MethodDesc method in type.GetMethods())
+                    {
+                        if (System.Text.Encoding.UTF8.GetString(method.Name) == name)
+                        {
+                            ProcessMethod(method);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            private void ProcessMethod(MethodDesc method)
             {
                 var ecmaMethod = (EcmaMethod)method;
                 if (_factory.IsModuleTrimmed(ecmaMethod.Module))

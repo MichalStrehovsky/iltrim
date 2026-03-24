@@ -14,8 +14,6 @@ using Internal.TypeSystem.Ecma;
 
 using ILCompiler.DependencyAnalysisFramework;
 
-using ReflectionMethodBodyScanner = ILCompiler.Dataflow.ReflectionMethodBodyScanner;
-
 namespace ILTrim.DependencyAnalysis
 {
     /// <summary>
@@ -63,9 +61,6 @@ namespace ILTrim.DependencyAnalysis
                 }
             }
 
-            bool requiresMethodBodyScanner = ReflectionMethodBodyScanner.RequiresReflectionMethodBodyScannerForMethodBody(
-                factory.FlowAnnotations, _module.GetMethod(_methodHandle));
-
             ILReader ilReader = new(bodyBlock.GetILBytes());
             while (ilReader.HasNext)
             {
@@ -106,34 +101,15 @@ namespace ILTrim.DependencyAnalysis
                     case ILOpcode.constrained:
                         EntityHandle token = MetadataTokens.EntityHandle(ilReader.ReadILToken());
 
-                        MethodDesc method;
-                        if (opcode == ILOpcode.newobj || opcode == ILOpcode.call || opcode == ILOpcode.callvirt ||
-                            opcode == ILOpcode.ldvirtftn || opcode == ILOpcode.ldftn)
+                        if ((opcode == ILOpcode.callvirt || opcode == ILOpcode.ldvirtftn))
                         {
-                            method = _module.TryGetMethod(token);
-                        }
-                        else
-                        {
-                            method = null;
-                        }
-
-                        FieldDesc field;
-                        if (opcode == ILOpcode.ldfld || opcode == ILOpcode.ldflda ||
-                            opcode == ILOpcode.ldsfld || opcode == ILOpcode.ldsflda)
-                        {
-                            field = _module.TryGetField(token);
-                        }
-                        else
-                        {
-                            field = null;
-                        }
-
-                        if ((opcode == ILOpcode.callvirt || opcode == ILOpcode.ldvirtftn) &&
-                            method != null && method.IsVirtual)
-                        {
-                            MethodDesc slotMethod = MetadataVirtualMethodAlgorithm.FindSlotDefiningMethodForVirtualMethod(
-                                method.GetTypicalMethodDefinition());
-                            _dependencies.Add(factory.VirtualMethodUse((EcmaMethod)slotMethod), "Callvirt/ldvirtftn");
+                            MethodDesc method = _module.TryGetMethod(token);
+                            if (method != null && method.IsVirtual)
+                            {
+                                MethodDesc slotMethod = MetadataVirtualMethodAlgorithm.FindSlotDefiningMethodForVirtualMethod(
+                                    method.GetTypicalMethodDefinition());
+                                _dependencies.Add(factory.VirtualMethodUse((EcmaMethod)slotMethod), "Callvirt/ldvirtftn");
+                            }
                         }
 
                         _dependencies.Add(factory.GetNodeForToken(
@@ -141,30 +117,12 @@ namespace ILTrim.DependencyAnalysis
                             token),
                             $"Instruction operand");
 
-                        if (method != null && !requiresMethodBodyScanner)
-                        {
-                            requiresMethodBodyScanner |= ReflectionMethodBodyScanner.RequiresReflectionMethodBodyScannerForCallSite(
-                                factory.FlowAnnotations, method);
-                        }
-                        if (field != null && !requiresMethodBodyScanner)
-                        {
-                            requiresMethodBodyScanner |= ReflectionMethodBodyScanner.RequiresReflectionMethodBodyScannerForAccess(
-                                factory.FlowAnnotations, field);
-                        }
-
                         break;
 
                     default:
                         ilReader.Skip(opcode);
                         break;
                 }
-            }
-
-            if (requiresMethodBodyScanner)
-            {
-                var list = ReflectionMethodBodyScanner.ScanAndProcessReturnValue(factory, factory.FlowAnnotations, factory.Logger,
-                    EcmaMethodIL.Create((EcmaMethod)_module.GetMethod(_methodHandle)));
-                _dependencies.AddRange(list);
             }
         }
 

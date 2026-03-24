@@ -61,13 +61,13 @@ namespace ILTrim.DependencyAnalysis
         {
             MetadataReader reader = _module.MetadataReader;
             var builder = writeContext.MetadataBuilder;
-            AssemblyName referenceName = _reference.GetName();
+            var referenceName = _reference.GetName();
 
             return builder.AddAssemblyReference(
                 builder.GetOrAddString(referenceName.Name),
                 referenceName.Version,
                 builder.GetOrAddString(referenceName.CultureName),
-                builder.GetOrAddBlob(referenceName.GetPublicKeyToken()),
+                builder.GetOrAddBlob(referenceName.PublicKeyOrToken),
                 default(AssemblyFlags),
                 default(BlobHandle));
         }

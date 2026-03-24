@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System;
@@ -31,7 +31,7 @@ namespace ILTrim.DependencyAnalysis
         {
             List<CombinedDependencyListEntry> result = null;
 
-            if (factory.IsModuleTrimmed(_type.EcmaModule))
+            if (factory.IsModuleTrimmed(_type.Module))
             {
                 // Quickly check if going over the virtual slots is worth it for this type.
                 bool hasVirtualMethods = false;
@@ -71,7 +71,7 @@ namespace ILTrim.DependencyAnalysis
                             if (!implHandle.IsNil)
                             {
                                 result.Add(new(
-                                    factory.MethodImplementation(_type.EcmaModule, implHandle),
+                                    factory.MethodImplementation(_type.Module, implHandle),
                                     declUse,
                                     "Explicitly implemented virtual method"));
                             }
@@ -102,12 +102,12 @@ namespace ILTrim.DependencyAnalysis
                             interfaceMethodUse,
                             "Interface method"));
 
-                        if (factory.IsModuleTrimmed(_type.EcmaModule))
+                        if (factory.IsModuleTrimmed(_type.Module))
                         {
                             MethodImplementationHandle implHandle = TryGetMethodImplementationHandle(_type, interfaceMethodDefinition);
                             if (!implHandle.IsNil)
                             {
-                                result.Add(new(factory.MethodImplementation(_type.EcmaModule, implHandle),
+                                result.Add(new(factory.MethodImplementation(_type.Module, implHandle),
                                     interfaceMethodUse,
                                     "Explicitly implemented interface method"));
                             }
@@ -142,56 +142,8 @@ namespace ILTrim.DependencyAnalysis
                     "Used interface on a constructed type"));
             }
 
-            // Check to see if we have any dataflow annotations on the type.
-            // The check below also covers flow annotations inherited through base classes and implemented interfaces.
-            if (!_type.IsInterface /* "IFoo x; x.GetType();" -> this doesn't actually return an interface type */
-                && factory.FlowAnnotations.GetTypeAnnotation(_type) != default)
-            {
-                // We have some flow annotations on this type.
-                //
-                // The flow annotations are supposed to ensure that should we call object.GetType on a location
-                // typed as one of the annotated subclasses of this type, this type is going to have the specified
-                // members kept. We don't keep them right away, but condition them on the object.GetType being called.
-                //
-                // Now we figure out where the annotations are coming from:
-
-                DefType baseType = _type.BaseType;
-                if (baseType != null && factory.FlowAnnotations.GetTypeAnnotation(baseType) != default)
-                {
-                    // There's an annotation on the base type. If object.GetType was called on something
-                    // statically typed as the base type, we might actually be calling it on this type.
-                    // Ensure we have the flow dependencies.
-                    result ??= new List<CombinedDependencyListEntry>();
-                    result.Add(new(
-                        factory.ObjectGetTypeFlowDependencies(_type),
-                        factory.ObjectGetTypeFlowDependencies((EcmaType)baseType.GetTypeDefinition()),
-                        "GetType called on the base type"));
-
-                    // We don't have to follow all the bases since the base MethodTable will bubble this up
-                }
-
-                foreach (DefType interfaceType in _type.RuntimeInterfaces)
-                {
-                    if (factory.FlowAnnotations.GetTypeAnnotation(interfaceType) != default)
-                    {
-                        // There's an annotation on the interface type. If object.GetType was called on something
-                        // statically typed as the interface type, we might actually be calling it on this type.
-                        // Ensure we have the flow dependencies.
-                        result ??= new List<CombinedDependencyListEntry>();
-                        result.Add(new(
-                            factory.ObjectGetTypeFlowDependencies(_type),
-                            factory.ObjectGetTypeFlowDependencies((EcmaType)interfaceType.GetTypeDefinition()),
-                            "GetType called on the interface"));
-                    }
-
-                    // We don't have to recurse into the interface because we're inspecting runtime interfaces
-                    // and this list is already flattened.
-                }
-
-                // Note we don't add any conditional dependencies if this type itself was annotated and none
-                // of the bases/interfaces are annotated.
-                // ObjectGetTypeFlowDependencies don't need to be conditional in that case. They'll be added as needed.
-            }
+            // TODO: Dataflow annotations check was removed during the port to main.
+            // The shared dataflow files have diverged too far. Re-integrating is a future task.
 
             _conditionalDependencies = result ?? (IReadOnlyCollection<CombinedDependencyListEntry>)Array.Empty<CombinedDependencyListEntry>();
         }
@@ -229,7 +181,7 @@ namespace ILTrim.DependencyAnalysis
             foreach (MethodImplementationHandle implRecordHandle in reader.GetTypeDefinition(implementingType.Handle).GetMethodImplementations())
             {
                 MethodImplementation implRecord = reader.GetMethodImplementation(implRecordHandle);
-                if (implementingType.EcmaModule.TryGetMethod(implRecord.MethodDeclaration) == declMethod)
+                if (implementingType.Module.TryGetMethod(implRecord.MethodDeclaration) == declMethod)
                 {
                     return implRecordHandle;
                 }
