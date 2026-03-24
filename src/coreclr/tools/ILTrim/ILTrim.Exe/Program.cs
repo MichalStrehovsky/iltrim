@@ -8,7 +8,7 @@ using System.CommandLine.Parsing;
 using System.IO;
 using System.Linq;
 
-namespace ILTrim
+namespace ILCompiler
 {
     internal sealed class ILTrimRootCommand : RootCommand
     {
@@ -52,7 +52,7 @@ namespace ILTrim
                     return 1;
                 }
 
-                LogStrategy logStrategy = ILTrim.LogStrategy.None;
+                global::ILCompiler.LogStrategy logStrategy = global::ILCompiler.LogStrategy.None;
                 string logStrategyName = result.GetValue(LogStrategy);
                 string logFile = result.GetValue(LogFile);
                 if (logStrategyName != null)
@@ -63,7 +63,7 @@ namespace ILTrim
                         return 1;
                     }
 
-                    if (logStrategy == ILTrim.LogStrategy.FullGraph || logStrategy == ILTrim.LogStrategy.FirstMark)
+                    if (logStrategy == global::ILCompiler.LogStrategy.FullGraph || logStrategy == global::ILCompiler.LogStrategy.FirstMark)
                     {
                         if (logFile == null)
                         {

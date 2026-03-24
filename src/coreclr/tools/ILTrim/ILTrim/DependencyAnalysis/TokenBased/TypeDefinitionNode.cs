@@ -7,7 +7,7 @@ using System.Reflection.Metadata;
 
 using Internal.TypeSystem.Ecma;
 
-namespace ILTrim.DependencyAnalysis
+namespace ILCompiler.DependencyAnalysis
 {
     /// <summary>
     /// Represents an entry in the TypeDef metadata table.

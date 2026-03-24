@@ -10,6 +10,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ILTrim.Core" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="System.Reflection.Metadata" Version="$(SystemReflectionMetadataVersion)" />
   </ItemGroup>
 
@@ -330,6 +334,12 @@
     </Compile>
     <Compile Include="$(TypeSystemPath)\IL\MethodIL.cs">
       <Link>IL/MethodIL.cs</Link>
+    </Compile>
+    <Compile Include="$(TypeSystemPath)\IL\MethodIL.Symbols.cs">
+      <Link>IL/MethodIL.Symbols.cs</Link>
+    </Compile>
+    <Compile Include="$(TypeSystemPath)\IL\ILProvider.cs">
+      <Link>IL/ILProvider.cs</Link>
     </Compile>
     <Compile Include="$(TypeSystemPath)\IL\MethodILDebugView.cs">
       <Link>IL/MethodILDebugView.cs</Link>

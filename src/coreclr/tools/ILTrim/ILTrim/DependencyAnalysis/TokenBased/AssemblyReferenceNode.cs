@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System;
@@ -12,7 +12,7 @@ using Internal.TypeSystem.Ecma;
 
 using ILCompiler.DependencyAnalysisFramework;
 
-namespace ILTrim.DependencyAnalysis
+namespace ILCompiler.DependencyAnalysis
 {
     // Used for HandleKey<AssemblyReferenceValue> in NodeFactory,
     // to compare assemblies by simple name.

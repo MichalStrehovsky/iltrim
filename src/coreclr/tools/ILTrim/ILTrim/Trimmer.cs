@@ -14,11 +14,11 @@ using Internal.TypeSystem.Ecma;
 
 using ILCompiler.DependencyAnalysisFramework;
 
-using ILTrim.DependencyAnalysis;
+using ILCompiler.DependencyAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace ILTrim
+namespace ILCompiler
 {
     public static class Trimmer
     {

@@ -6,9 +6,9 @@ using System.IO;
 using System.Xml;
 using Internal.TypeSystem;
 using Internal.TypeSystem.Ecma;
-using static ILCompiler.DependencyAnalysisFramework.DependencyNodeCore<ILTrim.DependencyAnalysis.NodeFactory>;
+using static ILCompiler.DependencyAnalysisFramework.DependencyNodeCore<ILCompiler.DependencyAnalysis.NodeFactory>;
 
-namespace ILTrim.DependencyAnalysis
+namespace ILCompiler.DependencyAnalysis
 {
     /// <summary>
     /// Represents an IL Link descriptor based root.
